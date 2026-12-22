@@ -1,6 +1,6 @@
 
 -- ==========================================================
--- SECTION A | SINGLE-TABLE QUERIES (Lecture 5 / Week 5)
+-- SECTION A | SINGLE-TABLE QUERIES
 -- ==========================================================
 
 -- 1. List the product ID, product name and price of every product.
@@ -102,7 +102,7 @@
 
 
 -- ==========================================================
--- SECTION B | MULTIPLE-TABLE QUERIES (Lecture 6)
+-- SECTION B | MULTIPLE-TABLE QUERIES
 -- ==========================================================
 
 -- 26. Display each customer with an assigned salesperson:
@@ -198,7 +198,7 @@
 
 
 -- ==========================================================
--- SECTION C | MODIFYING DATA (Lecture 7)
+-- SECTION C | MODIFYING DATA 
 -- ==========================================================
 -- Run these tasks IN ORDER using practice_customer only.
 -- If starting over, drop practice_customer before question 46.
