@@ -4,87 +4,140 @@
 -- ==========================================================
 
 -- 1. List the product ID, product name and price of every product.
-
+select product_id, product_name, price from product;
 
 -- 2. Display every row and column of the sales_order table.
-
+select * from sales_order;
 
 -- 3. List the first and last names of customers whose credit limit
 --    is at least $1,000.
-
+select first_name, last_name from customer
+where credit_limit = 1000;
 
 -- 4. Find the order IDs of orders placed by customer 101
 --    on 2026-10-05.
-
+select order_id from sales_order
+where customer_id = '101'
+and order_date = '2026-10-05'; 
 
 -- 5. Display the ID and full name (two separate name columns)
 --    of customers represented by salesperson 10 or 20.
-
+select customer_id, concat(first_name, ' ', last_name) as full_name
+from customer
+where rep_id in (10,20);
 
 -- 6. List product IDs and names of products that are not clothing.
-
+select product_id, product_name
+from product
+where category != 'CLOTH';
 
 -- 7. List product IDs, names and stock quantities for products with
 --    10 to 30 units in stock, inclusive. Write two different queries.
-
+--1st query
+select product_id, product_name, stock_quantity
+from product
+where stock_quantity between 10 and 30;
+--2nd query
+select product_id, product_name, stock_quantity
+from product
+where stock_quantity >=10 
+and description <=30;
 
 -- 8. List all camping products with their ID, name and current
 --    retail stock value (stock quantity times catalogue price).
 --    Name the calculated column stock_value.
-
+select product_id, product_name, (stock_quantity*price) as stock_value
+from product;
 
 -- 9. Find the ID, name and retail stock value of products whose
 --    retail stock value is at least $1,500.
-
+select product_id, product_name, (stock_quantity * price) as stock_value
+from product
+where stock_value >= 1500;
 
 -- 10. List the ID, name and category of products in the BAG or GEAR
 --     category. Use the IN operator.
-
+select product_id, product_name, category
+from product
+where category in ('BAG', 'GEAR');
 
 -- 11. Find customer IDs and names of customers whose first name
 --     starts with S.
+select customer_id, first_name 
+from customer
+where first_name like 'S%';
 
 
 -- 12. Display all product data, sorted alphabetically by product name.
-
+select *
+from product
+order by product_name asc;
 
 -- 13. Display all product data, sorted by location and, within each
 --     location, by price from highest to lowest.
-
+select *
+from product
+order by price desc, location desc;
 
 -- 14. How many customers owe more than their credit limit?
-
+select count(*)
+from customer
+where balance < credit_limit ;
 
 -- 15. Calculate the total balance of customers represented by
 --     salesperson 15 who owe less than their credit limit.
-
+select sum(balance) as total_balance
+from customer
+where rep_id = 15
+and balance < credit_limit;
 
 -- 16. List product IDs, names and stock quantities of products
 --     with more units in stock than the average across all products.
-
+select product_id, product_name, stock_quantity, avg(stock_quantity )
+from product
+having stock_quantity > avg(stock_quantity ) ;
 
 -- 17. Find the lowest and highest catalogue price.
-
+select min(price), max(price)
+from product;
 
 -- 18. List the ID, name and price of every product that has the
 --     lowest catalogue price. Include all ties.
-
+select product_id, product_name, price
+from product
+order by price asc
+limit 2;
 
 -- 19. For each assigned salesperson ID, calculate the total balance
 --     of their customers. Exclude customers without a salesperson.
 --     Sort by salesperson ID.
 
+select rep_id, sum(balance) as total_balance
+from customer
+where rep_id is not NULL 
+group by rep_id
+order by rep_id;
 
 -- 20. Repeat question 19, but only display salesperson IDs for which
 --     the total customer balance exceeds $1,000.
-
+select rep_id, sum(balance) as total_balance
+from customer
+where rep_id is not NULL 
+group by rep_id
+having total_balance  > 1000
+order by rep_id;
 
 -- 21. Find product IDs and names whose description is unknown.
-
+select product_id, product_name
+from product
+where description is null;
 
 -- 22. List product IDs and descriptions of products in the BAG or
 --     CAMP category whose description contains the word 'Small'.
-
+select product_id, description
+from product
+where category in ('BAG', 'CAMP')
+and description like '%Small%';
 
 -- 23. List all product IDs, names and proposed prices after a 15%
 --     discount. Round the new prices to two decimal places and
@@ -198,7 +251,7 @@
 
 
 -- ==========================================================
--- SECTION C | MODIFYING DATA 
+-- SECTION C | MODIFYING DATA
 -- ==========================================================
 -- Run these tasks IN ORDER using practice_customer only.
 -- If starting over, drop practice_customer before question 46.
