@@ -12,7 +12,7 @@ select * from sales_order;
 -- 3. List the first and last names of customers whose credit limit
 --    is at least $1,000.
 select first_name, last_name from customer
-where credit_limit = 1000;
+where credit_limit >= 1000;
 
 -- 4. Find the order IDs of orders placed by customer 101
 --    on 2026-10-05.
@@ -22,7 +22,7 @@ and order_date = '2026-10-05';
 
 -- 5. Display the ID and full name (two separate name columns)
 --    of customers represented by salesperson 10 or 20.
-select customer_id, concat(first_name, ' ', last_name) as full_name
+select customer_id, first_name, last_name
 from customer
 where rep_id in (10,20);
 
@@ -41,13 +41,14 @@ where stock_quantity between 10 and 30;
 select product_id, product_name, stock_quantity
 from product
 where stock_quantity >=10 
-and description <=30;
+and stock_quantity  <=30;
 
 -- 8. List all camping products with their ID, name and current
 --    retail stock value (stock quantity times catalogue price).
 --    Name the calculated column stock_value.
 select product_id, product_name, (stock_quantity*price) as stock_value
-from product;
+from product
+where category = 'CAMP';
 
 -- 9. Find the ID, name and retail stock value of products whose
 --    retail stock value is at least $1,500.
@@ -63,7 +64,7 @@ where category in ('BAG', 'GEAR');
 
 -- 11. Find customer IDs and names of customers whose first name
 --     starts with S.
-select customer_id, first_name 
+select customer_id, first_name, last_name 
 from customer
 where first_name like 'S%';
 
@@ -73,16 +74,17 @@ select *
 from product
 order by product_name asc;
 
--- 13. Display all product data, sorted by location and, within each
+-- 13.a. Display all product data, sorted by location and, within each
 --     location, by price from highest to lowest.
 select *
 from product
-order by price desc, location desc;
+order by location, price desc;
+
 
 -- 14. How many customers owe more than their credit limit?
 select count(*)
 from customer
-where balance < credit_limit ;
+where balance > credit_limit ;
 
 -- 15. Calculate the total balance of customers represented by
 --     salesperson 15 who owe less than their credit limit.
@@ -93,9 +95,12 @@ and balance < credit_limit;
 
 -- 16. List product IDs, names and stock quantities of products
 --     with more units in stock than the average across all products.
-select product_id, product_name, stock_quantity, avg(stock_quantity )
+
+select product_id, product_name, stock_quantity
 from product
-having stock_quantity > avg(stock_quantity ) ;
+where stock_quantity > (
+	select avg(stock_quantity)
+	from product);
 
 -- 17. Find the lowest and highest catalogue price.
 select min(price), max(price)
@@ -104,9 +109,10 @@ from product;
 -- 18. List the ID, name and price of every product that has the
 --     lowest catalogue price. Include all ties.
 select product_id, product_name, price
-from product
-order by price asc
-limit 2;
+from product 
+where price = (
+	select min(price)
+	from product);
 
 -- 19. For each assigned salesperson ID, calculate the total balance
 --     of their customers. Exclude customers without a salesperson.
@@ -143,109 +149,194 @@ and description like '%Small%';
 --     discount. Round the new prices to two decimal places and
 --     call the calculated column discounted_price.
 --     Do not change any stored prices.
-
+select product_id, product_name, price, round((price*0.85),2) as discounted_price
+from product;
 
 -- 24. How many different storage locations are currently used?
-
+select count(DISTINCT location) from product;
 
 -- 25. For each category, display the category, number of products
 --     and average catalogue price (rounded to two decimal places).
 --     Sort by average price descending.
 
+select category, count(product_id), round(avg(price),2) as average_price
+from product
+group by category 
+order by average_price desc;
 
+--26. Display all customer details. Sort customers by city alphabetically and, 
+--within each city, by balance from highest to lowest.
+select *
+from customer 
+order by city, balance desc;
 
+--27.List the product ID, product name and price of every product 
+--whose price is higher than the average price of all products
+select product_id, product_name, price
+from product
+where price > (
+	select avg(price)
+	from product);
+
+--28. Find the customer IDs, first names, last names and credit limits of customers 
+--who have the highest credit limit in the database. Include all customers sharing that credit limit.
+select customer_id, first_name, last_name, credit_limit
+from customer
+where credit_limit = (
+	select max(credit_limit)
+	from customer);
+
+--29.Find how many different cities the customers live in.
+select count(distinct city)
+from customer;
+
+--30. For each storage location, display:
+--- Storage location
+-- Number of products
+-- Total stock quantity
+select distinct location, count(product_id) as number_of_product, sum(stock_quantity) as total_stock_quantity
+from product 
+group by location;
 -- ==========================================================
 -- SECTION B | MULTIPLE-TABLE QUERIES
 -- ==========================================================
 
--- 26. Display each customer with an assigned salesperson:
+-- 27. Display each customer with an assigned salesperson:
 --     customer ID, customer first and last names, and salesperson
 --     first and last names.
+select c.customer_id, c.first_name, c.last_name, sr.first_name,sr.last_name
+from customer c
+inner join sales_rep sr on sr.rep_id = c.rep_id ;
 
-
--- 27. List order ID, order date and customer first and last names
+-- 28. List order ID, order date and customer first and last names
 --     for all orders placed in October 2026.
+select so.order_id, so.order_date, c.first_name, c.last_name
+from sales_order so 
+inner join customer c on so.customer_id =c.customer_id 
+where so.order_date like '2026-10%';
 
-
--- 28. Display each order line from order 1002 with order ID,
+-- 29. Display each order line from order 1002 with order ID,
 --     product name, quantity, actual unit price and line revenue.
+select p.product_name, ol.quantity, p.price, (ol.quantity * ol.unit_price) as line_revenue
+from order_line ol
+inner join product p on p.product_id = ol.product_id
+where ol.order_id = 1002;
 
-
--- 29. List order IDs and customer names for orders containing
+-- 30. List order IDs and customer names for orders containing
 --     product P04. Display each qualifying order once.
+select ol.order_id, concat(c.first_name, ' ', c.last_name) as customer_name
+from customer c
+inner join sales_order so on so.customer_id = c.customer_id 
+inner join order_line ol on ol.order_id = so.order_id 
+where ol.product_id = 'P04'
+group by ol.order_id
+order by ol.order_id ;
 
-
--- 30. Find IDs and names of customers who purchased product P08.
+-- 31. Find IDs and names of customers who purchased product P08.
 --     Write two different queries: one using IN and one using EXISTS.
 --     Display each customer once.
+select c.customer_id, c.first_name, c.last_name
+from customer c
+inner join sales_order so on so.customer_id = so.customer_id 
+inner join order_line ol on ol.order_id = so.order_id
+where ol.product_id in ('P08')
+group by c.customer_id;
 
 
--- 31. Find customer IDs and names of customers who have never
+select customer_id, first_name, last_name
+from customer 
+where exists(
+	select product_id
+	from order_line
+	where product_id = 'P08');
+-- 32. Find customer IDs and names of customers who have never
 --     placed an order.
 
+select c.customer_id, c.first_name, c.last_name
+from customer c
+inner join sales_order so on so.customer_id = so.customer_id 
+where c.customer_id not in sales_order;
 
--- 32. Find IDs and names of products that have never been ordered.
+-- 33. Find IDs and names of products that have never been ordered.
 --     Write two different queries.
+--1st way
+select p.product_id, p.product_name
+from product p
+where p.product_id !=(
+	select order_line.product_id 
+	from order_line
+	);
 
 
--- 33. List IDs and names of every salesperson, together with the
+
+-- 34. List IDs and names of every salesperson, together with the
 --     number of customers assigned to them, including salespeople
 --     with no customers (show zero for those salespeople).
+select sr.rep_id, sr.first_name, sr.last_name, count(so.customer_id)
+from sales_rep sr 
+inner join customer c on sr.rep_id = c.rep_id 
+inner join sales_order so on so.customer_id = c.customer_id
+group by sr.rep_id; 
 
-
--- 34. List all customers and their salesperson names. Include
+-- 35. List all customers and their salesperson names. Include
 --     customers without an assigned salesperson.
+select c.*, sr.first_name, sr.last_name
+from customer c 
+inner join sales_rep sr on sr.rep_id = c.rep_id 
+inner join sales_order so on so.customer_id = c.customer_id;
 
-
--- 35. Find every unique pair of different customers living in the
+-- 36. Find every unique pair of different customers living in the
 --     same city. Show city, both customer IDs and both names.
 --     Do not pair a customer with themselves or repeat a reversed pair.
+--customer name, id, city. same city but different customer
 
 
--- 36. List the distinct cities where either a customer or a
+-- 37. List the distinct cities where either a customer or a
 --     salesperson lives.
+select DISTINCT c.city, c.customer_id, sr.rep_id, sr.city
+from customer c
+inner join sales_rep sr on sr.rep_id = c.rep_id;
 
-
--- 37. List the distinct cities where both at least one customer
+-- 38. List the distinct cities where both at least one customer
 --     and at least one salesperson live.
 
 
--- 38. List the distinct cities where salespeople live but
+-- 39. List the distinct cities where salespeople live but
 --     no customers live.
 
 
--- 39. List all possible customer and salesperson combinations,
+-- 40. List all possible customer and salesperson combinations,
 --     showing both IDs, regardless of the actual assignment.
 
 
--- 40. Find IDs and names of products whose catalogue price is
+-- 41. Find IDs and names of products whose catalogue price is
 --     higher than at least one CAMP product's catalogue price.
 --     SQLite does not support the ANY keyword; use an equivalent
 --     approach. Include camping products if they qualify.
 
 
--- 41. Find IDs and names of products whose catalogue price is
+-- 42. Find IDs and names of products whose catalogue price is
 --     lower than every CAMP product's catalogue price.
 --     SQLite does not support the ALL keyword; use an equivalent
 --     approach.
 
 
--- 42. For each order, calculate total order revenue. Show order ID
+-- 43. For each order, calculate total order revenue. Show order ID
 --     and total revenue rounded to two decimal places.
 --     Sort from highest to lowest revenue.
 
 
--- 43. For each customer who has placed an order, display customer
+-- 44. For each customer who has placed an order, display customer
 --     ID, first and last names, and total revenue from their orders.
 --     Only include customers with total revenue above $200.
 
 
--- 44. Find product IDs and names for products purchased by customers
+-- 45. Find product IDs and names for products purchased by customers
 --     represented by salesperson 10. Display each product once.
 --     Solve this using nested subqueries (no JOIN).
 
 
--- 45. Find the total number of units sold per category, showing
+-- 46. Find the total number of units sold per category, showing
 --     every category that has sales. Sort by units sold descending.
 
 
